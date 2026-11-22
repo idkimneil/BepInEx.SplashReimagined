@@ -43,6 +43,7 @@ public static class SplashScreenProgram
         try
         {
             Textures.Load();
+            bool wasCloseHovered = false;
             bool wasWebsiteHovered = false;
             bool wasDiscordHovered = false;
             bool wasOpenGameDirHovered = false;
@@ -83,12 +84,15 @@ public static class SplashScreenProgram
                 Raylib.ClearBackground(Color.Blank);
 
                 Utilities.DrawImage(Textures.SplashBackground, 0, 0, SplashWidth, SplashHeight);
+                bool closeRequested = Utilities.DrawCloseButton(ref wasCloseHovered);
 
                 #if !DEBUG
                 if (!connectedToGame)
                 {
                     Raylib.DrawText($"This is a splash screen for {Configuration.ProjectName}.\n It is not meant to be run directly.\nThe process will exit in 10s, please open {Configuration.GameName}.", 80, 225, 20, Color.Red);
                     Raylib.EndDrawing();
+                    if (closeRequested)
+                        break;
                     if (Raylib.GetTime() - startedAt >= 10)
                         break;
 
@@ -117,6 +121,8 @@ public static class SplashScreenProgram
                 Utilities.DrawLoadingBar(StateManager.GetLoadingBarProgress());
 
                 Raylib.EndDrawing();
+                if (closeRequested)
+                    break;
             }
         }
         finally

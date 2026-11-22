@@ -19,6 +19,7 @@ public static class Textures
     public static Texture2D X { get; private set; }
     public static Texture2D AppIcon { get; private set; }
     public static Texture2D Logo { get; private set; }
+    public static Texture2D CloseButton { get; private set; }
     
     public static Sound ClickSound { get; private set; }
     
@@ -37,6 +38,7 @@ public static class Textures
         OpenGameDirActive = LoadTexture("opengamedir_active.png");
         OpenGameDirInactive = LoadTexture("opengamedir_inactive.png");
         X = LoadTexture("x.png");
+        CloseButton = LoadTexture("close_button.png");
         AppIcon = GetIcon(Configuration.IconPath);
         Logo = GetLogo(Configuration.LogoPath);
         
@@ -106,7 +108,7 @@ public static class Textures
             new[] { 
                 SplashBackground, Checkmark, DiscordActive, DiscordInactive, 
                     Progressbar, ProgressbarMask, WebsiteActive, WebsiteInactive, X,
-                    OpenGameDirActive, OpenGameDirInactive, AppIcon
+                    OpenGameDirActive, OpenGameDirInactive, AppIcon, CloseButton
             })
         {
             Raylib.UnloadTexture(texture);

@@ -10,6 +10,9 @@ public static unsafe class WineSplash
     private const int Height = SplashScreenProgram.SplashHeight;
     private const int ButtonSize = 90;
     private const int ButtonY = 40;
+    private const int CloseButtonX = 12;
+    private const int CloseButtonY = 12;
+    private const int CloseButtonSize = 48;
     private const int BarX = 70;
     private const int BarY = 390;
     private const int BarWidth = 660;
@@ -26,6 +29,7 @@ public static unsafe class WineSplash
     private static readonly Sprite BarMask = Load("progressbar_mask.png", BarWidth, BarHeight);
     private static readonly Sprite Checkmark = Load("checkmark.png", 27, 27);
     private static readonly Sprite Cross = Load("x.png", 27, 27);
+    private static readonly Sprite CloseButton = Load("close_button.png", CloseButtonSize, CloseButtonSize);
 
     private static TimeSpan lastLogAt;
     private static bool connectedToGame;
@@ -129,6 +133,7 @@ public static unsafe class WineSplash
         Span<uint> frame = new(frameBits, Width * Height);
         Background.Pixels.CopyTo(frame);
 
+        Blend(frame, CloseButton, CloseButtonX, CloseButtonY);
         DrawButton(frame, GitHub, 70, cursor);
         DrawButton(frame, Discord, 160, cursor);
         if (Directory.Exists(SplashScreenProgram.GameDir))
@@ -164,9 +169,15 @@ public static unsafe class WineSplash
     private static bool Hit(int x, int pointX, int pointY) =>
         pointX >= x && pointX < x + ButtonSize && pointY >= ButtonY && pointY < ButtonY + ButtonSize;
 
+    private static bool HitCloseButton(int pointX, int pointY) =>
+        pointX >= CloseButtonX && pointX < CloseButtonX + CloseButtonSize &&
+        pointY >= CloseButtonY && pointY < CloseButtonY + CloseButtonSize;
+
     private static void Click(int x, int y)
     {
-        if (Hit(70, x, y))
+        if (HitCloseButton(x, y))
+            DestroyWindow(window);
+        else if (Hit(70, x, y))
             OpenLink(Configuration.GitHubLink);
         else if (Hit(160, x, y))
             OpenLink(Configuration.DiscordLink);

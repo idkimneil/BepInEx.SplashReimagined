@@ -69,6 +69,30 @@ public static class Utilities
         Raylib.PlaySound(Textures.ClickSound);
         Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
     }
+
+    public static bool DrawCloseButton(ref bool wasHovered)
+    {
+        Rectangle bounds = new(12, 12, 48, 48);
+        bool hovered = Raylib.CheckCollisionPointRec(Raylib.GetMousePosition(), bounds);
+        Color tint = hovered ? new Color(200, 200, 200, 255) : Color.White;
+        Raylib.DrawTexturePro(
+            Textures.CloseButton,
+            new Rectangle(0, 0, Textures.CloseButton.Width, Textures.CloseButton.Height),
+            bounds,
+            Vector2.Zero,
+            0,
+            tint);
+
+        if (hovered && !wasHovered)
+            Raylib.PlaySound(Textures.HoverSound);
+
+        wasHovered = hovered;
+        if (!hovered || !Raylib.IsMouseButtonPressed(MouseButton.Left))
+            return false;
+
+        Raylib.PlaySound(Textures.ClickSound);
+        return true;
+    }
     
     public static void DrawLoadingBar(float progress)
     {
