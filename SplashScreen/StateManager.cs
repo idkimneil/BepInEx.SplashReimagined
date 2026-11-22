@@ -2,11 +2,15 @@
 
 public static class StateManager
 {
+    private const string PluginStyleMessagePrefix = "__BEPINEX_SPLASH_STYLE__:";
     private static float loadingBarProgress = 0f;
     public static bool ShouldClose = false;
     
     public static int PluginsProcessed { get; private set; }
     public static int PluginCount { get; private set; }
+    public static string CurrentPluginMessage { get; private set; } = string.Empty;
+    public static string CurrentPluginName { get; private set; } = string.Empty;
+    public static string CurrentPluginAction { get; private set; } = string.Empty;
     
     public static Dictionary<SplashScreenState, string> StateToMessage { get; } = new()
     {
@@ -28,6 +32,12 @@ public static class StateManager
     public static void ProcessLogMessage(string message)
     {
         message = message.Trim();
+
+        if (message.StartsWith(PluginStyleMessagePrefix, StringComparison.Ordinal))
+        {
+            ProcessPluginStyleRegistration(message[PluginStyleMessagePrefix.Length..]);
+            return;
+        }
         
         if (message.Contains("Chainloader startup complete"))
         {
@@ -57,10 +67,96 @@ public static class StateManager
             break;
         }
 
-        if (message.StartsWith("Loading [", StringComparison.Ordinal) || message.StartsWith("Skipping [", StringComparison.Ordinal))
+        bool isLoadingPlugin = message.StartsWith("Loading [", StringComparison.Ordinal);
+        bool isSkippingPlugin = message.StartsWith("Skipping [", StringComparison.Ordinal);
+        if (isLoadingPlugin || isSkippingPlugin)
         {
+            int nameStart = message.IndexOf('[') + 1;
+            int nameEnd = message.IndexOf(']', nameStart);
+            if (nameEnd > nameStart)
+            {
+                string pluginName = message[nameStart..nameEnd];
+                CurrentPluginName = pluginName;
+                CurrentPluginAction = isSkippingPlugin ? "Skipping" : "Loading";
+                Configuration.SetCurrentPluginStyle(pluginName);
+                CurrentPluginMessage = $"{CurrentPluginAction}: {pluginName}";
+            }
+
             SetPluginProgress(PluginsProcessed + 1, PluginCount);
         }
+    }
+
+    private static void ProcessPluginStyleRegistration(string payload)
+    {
+        System.Text.Json.JsonDocument document;
+        try
+        {
+            document = System.Text.Json.JsonDocument.Parse(payload);
+        }
+        catch (System.Text.Json.JsonException exception)
+        {
+            Console.Error.WriteLine($"[SplashScreen] Invalid plugin style registration: {exception.Message}");
+            return;
+        }
+
+        using (document)
+        {
+            System.Text.Json.JsonElement root = document.RootElement;
+            if (root.ValueKind != System.Text.Json.JsonValueKind.Object ||
+                !root.TryGetProperty("Match", out System.Text.Json.JsonElement matchElement) ||
+                matchElement.ValueKind != System.Text.Json.JsonValueKind.String ||
+                string.IsNullOrWhiteSpace(matchElement.GetString()) ||
+                !root.TryGetProperty("Color", out System.Text.Json.JsonElement colorElement) ||
+                !TryReadColor(colorElement, out Configuration.PluginColor color) ||
+                !root.TryGetProperty("Bold", out System.Text.Json.JsonElement boldElement) ||
+                boldElement.ValueKind is not (System.Text.Json.JsonValueKind.True or System.Text.Json.JsonValueKind.False) ||
+                !root.TryGetProperty("IconPath", out System.Text.Json.JsonElement iconPathElement) ||
+                iconPathElement.ValueKind is not (System.Text.Json.JsonValueKind.Null or System.Text.Json.JsonValueKind.String))
+            {
+                Console.Error.WriteLine("[SplashScreen] Invalid plugin style registration: missing or invalid fields.");
+                return;
+            }
+
+            string match = matchElement.GetString()!;
+            string? iconPath = iconPathElement.GetString();
+            if (iconPath != null && !File.Exists(iconPath))
+            {
+                Console.Error.WriteLine($"[SplashScreen] Plugin style icon not found: {iconPath}");
+                return;
+            }
+
+            Configuration.RegisterPluginStyle(match, new Configuration.PluginStyle(
+                color,
+                boldElement.GetBoolean(),
+                iconPath));
+
+            if (CurrentPluginName.Contains(match, StringComparison.OrdinalIgnoreCase))
+                Configuration.SetCurrentPluginStyle(CurrentPluginName);
+        }
+    }
+
+    private static bool TryReadColor(System.Text.Json.JsonElement element, out Configuration.PluginColor color)
+    {
+        color = new Configuration.PluginColor(1f, 1f, 1f, 1f);
+        if (element.ValueKind != System.Text.Json.JsonValueKind.Object ||
+            !element.TryGetProperty("r", out System.Text.Json.JsonElement redElement) ||
+            !redElement.TryGetSingle(out float red) ||
+            !element.TryGetProperty("g", out System.Text.Json.JsonElement greenElement) ||
+            !greenElement.TryGetSingle(out float green) ||
+            !element.TryGetProperty("b", out System.Text.Json.JsonElement blueElement) ||
+            !blueElement.TryGetSingle(out float blue) ||
+            !element.TryGetProperty("a", out System.Text.Json.JsonElement alphaElement) ||
+            !alphaElement.TryGetSingle(out float alpha) ||
+            !float.IsFinite(red) || !float.IsFinite(green) ||
+            !float.IsFinite(blue) || !float.IsFinite(alpha))
+            return false;
+
+        color = new Configuration.PluginColor(
+            Math.Clamp(red, 0f, 1f),
+            Math.Clamp(green, 0f, 1f),
+            Math.Clamp(blue, 0f, 1f),
+            Math.Clamp(alpha, 0f, 1f));
+        return true;
     }
     
     public static float GetLoadingBarProgress() => loadingBarProgress;

@@ -7,7 +7,7 @@ namespace BepInEx.SplashReimagined;
 public class LotusSplashPatcherPlugin : BasePatcher
 {
     private static int isInit;
-    private BepLogListener listener;
+    private BepLogListener? listener;
 
     public override void Initialize()
     {

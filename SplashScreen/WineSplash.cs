@@ -36,10 +36,15 @@ public static unsafe class WineSplash
     private static nint window;
     private static nint frameDc;
     private static nint textDc;
+    private static nint pluginTextDc;
     private static nint headingFont;
     private static nint itemFont;
+    private static nint itemBoldFont;
+    private static Sprite? currentPluginIcon;
+    private static string? currentPluginIconPath;
     private static uint* frameBits;
     private static uint* textBits;
+    private static uint* pluginTextBits;
     private static NativePoint position;
 
     public static void Run(bool connected)
@@ -48,8 +53,11 @@ public static unsafe class WineSplash
 
         frameDc = CreateSurface(out frameBits);
         textDc = CreateSurface(out textBits);
+        pluginTextDc = CreateSurface(out pluginTextBits);
         SetBkMode(textDc, 1);
+        SetBkMode(pluginTextDc, 1);
         SetTextColor(textDc, 0xFFFFFF);
+        SetTextColor(pluginTextDc, 0xFFFFFF);
         headingFont = CreateFontW(-25, 0, 0, 0, 700, 0, 0, 0, 1, 0, 0, 4, 0, "Arial");
         itemFont = CreateFontW(-18, 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 4, 0, "Arial");
 
@@ -139,7 +147,9 @@ public static unsafe class WineSplash
         if (Directory.Exists(SplashScreenProgram.GameDir))
             DrawButton(frame, GameDirectory, 250, cursor);
 
+        UpdatePluginIcon();
         new Span<uint>(textBits, Width * Height).Clear();
+        new Span<uint>(pluginTextBits, Width * Height).Clear();
         DrawText($"{Configuration.GameName} is Loading.", headingFont, 70, 145, 350, 32);
 
         int y = 190;
@@ -150,8 +160,12 @@ public static unsafe class WineSplash
             y += 42;
         }
 
+        if (!string.IsNullOrEmpty(StateManager.CurrentPluginMessage))
+            DrawPluginMessage(frame);
+
         GdiFlush();
         Overlay(frame, new ReadOnlySpan<uint>(textBits, Width * Height));
+        OverlayColored(frame, new ReadOnlySpan<uint>(pluginTextBits, Width * Height), Configuration.CurrentPluginStyle);
 
         Blend(frame, Logo, 440, 85);
         Blend(frame, Bar, BarX, BarY);
@@ -199,6 +213,47 @@ public static unsafe class WineSplash
         DrawTextW(textDc, text, -1, ref rect, 0x8820);
     }
 
+    private static void DrawPluginName(string text, int x, int width, Configuration.PluginStyle style)
+    {
+        var rect = new NativeRect { Left = x, Top = BarY - 30, Right = x + width, Bottom = BarY - 3 };
+        SelectObject(pluginTextDc, style.Bold ? itemBoldFont : itemFont);
+        SetTextColor(pluginTextDc, 0xFFFFFF);
+        DrawTextW(pluginTextDc, text, -1, ref rect, 0x8820);
+    }
+
+    private static void DrawPluginMessage(Span<uint> frame)
+    {
+        string action = $"{StateManager.CurrentPluginAction}: ";
+        int textX = BarX;
+        DrawText(action, itemFont, textX, BarY - 30, BarWidth, 27);
+        textX += MeasureText(action, textDc, itemFont) + 4;
+
+        Configuration.PluginStyle style = Configuration.CurrentPluginStyle;
+        string pluginName = StateManager.CurrentPluginName;
+        nint font = style.Bold ? itemBoldFont : itemFont;
+        int nameWidth = MeasureText(pluginName, pluginTextDc, font);
+        DrawPluginName(pluginName, textX, BarX + BarWidth - textX, style);
+
+        int iconX = textX + nameWidth + 4;
+        if (currentPluginIcon != null && iconX + currentPluginIcon.Width <= BarX + BarWidth)
+            Blend(frame, currentPluginIcon, iconX, BarY - 28);
+    }
+
+    private static void UpdatePluginIcon()
+    {
+        string? path = Configuration.CurrentPluginStyle.IconPath;
+        if (string.Equals(path, currentPluginIconPath, StringComparison.Ordinal)) return;
+
+        currentPluginIconPath = path;
+        currentPluginIcon = path == null ? null : LoadExternal(path, 22, 22);
+    }
+
+    private static int MeasureText(string text, nint dc, nint font)
+    {
+        SelectObject(dc, font);
+        return GetTextExtentPoint32W(dc, text, text.Length, out NativeSize size) != 0 ? size.Cx : 0;
+    }
+
     private static void Blend(Span<uint> frame, Sprite sprite, int x, int y, int visibleWidth = int.MaxValue)
     {
         int columns = Math.Min(sprite.Width, visibleWidth);
@@ -227,6 +282,22 @@ public static unsafe class WineSplash
         }
     }
 
+    private static void OverlayColored(Span<uint> frame, ReadOnlySpan<uint> text, Configuration.PluginStyle style)
+    {
+        for (int i = 0; i < frame.Length; i++)
+        {
+            uint coverage = (text[i] >> 8) & 255;
+            if (coverage == 0) continue;
+
+            uint alpha = (uint)MathF.Round(coverage * Math.Clamp(style.Color.Alpha, 0f, 1f));
+            uint red = (uint)MathF.Round(Math.Clamp(style.Color.Red, 0f, 1f) * alpha);
+            uint green = (uint)MathF.Round(Math.Clamp(style.Color.Green, 0f, 1f) * alpha);
+            uint blue = (uint)MathF.Round(Math.Clamp(style.Color.Blue, 0f, 1f) * alpha);
+            uint source = alpha << 24 | red << 16 | green << 8 | blue;
+            frame[i] = Over(source, frame[i]);
+        }
+    }
+
     private static uint Over(uint source, uint destination)
     {
         uint inverse = 255 - (source >> 24);
@@ -250,6 +321,12 @@ public static unsafe class WineSplash
     private static Sprite[] LoadPair(string inactive, string active) =>
         [Load(inactive, ButtonSize, ButtonSize), Load(active, ButtonSize, ButtonSize)];
 
+    private static Sprite LoadExternal(string path, int width, int height)
+    {
+        using Stream stream = File.OpenRead(path);
+        return Load(stream, width, height);
+    }
+
     private static Sprite Load(string filename, int width, int height)
     {
         string path = Path.Combine(AppContext.BaseDirectory, "assets", filename);
@@ -257,6 +334,11 @@ public static unsafe class WineSplash
             ? File.OpenRead(path)
             : typeof(WineSplash).Assembly.GetManifestResourceStream($"Assets/{filename}")
                 ?? throw new FileNotFoundException($"Embedded texture not found: {filename}");
+        return Load(stream, width, height);
+    }
+
+    private static Sprite Load(Stream stream, int width, int height)
+    {
         using var memory = new MemoryStream();
         stream.CopyTo(memory);
 
@@ -426,6 +508,9 @@ public static unsafe class WineSplash
 
     [DllImport("gdi32.dll")]
     private static extern int GdiFlush();
+
+    [DllImport("gdi32.dll", CharSet = CharSet.Unicode)]
+    private static extern int GetTextExtentPoint32W(nint dc, string text, int length, out NativeSize size);
 
     [DllImport("gdi32.dll", CharSet = CharSet.Unicode)]
     private static extern nint CreateFontW(int height, int width, int escapement, int orientation, int weight, uint italic, uint underline, uint strikeOut, uint charSet, uint outPrecision, uint clipPrecision, uint quality, uint pitchAndFamily, string face);

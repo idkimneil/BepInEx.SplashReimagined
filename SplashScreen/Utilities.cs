@@ -113,6 +113,23 @@ public static class Utilities
 
         DrawImage(Textures.Progressbar, x, y, barWidth, barHeight);
 
+        if (!string.IsNullOrEmpty(StateManager.CurrentPluginMessage))
+        {
+            Configuration.PluginStyle style = Configuration.CurrentPluginStyle;
+            float textX = x;
+            string action = $"{StateManager.CurrentPluginAction}: ";
+            SplashFonts.DrawText(action, textX, y - 28, 20, Color.White);
+            textX += SplashFonts.MeasureText(action, 20) + 4;
+
+            string pluginName = StateManager.CurrentPluginName;
+            SplashFonts.DrawText(pluginName, textX, y - 28, 20, ToRaylibColor(style.Color), style.Bold);
+
+            Texture2D icon = Textures.CurrentPluginIcon;
+            float iconX = textX + SplashFonts.MeasureText(pluginName, 20, style.Bold) + 4;
+            if (icon.Id != 0 && iconX + 22 <= x + barWidth)
+                DrawImage(icon, iconX, y - 26, 22, 22);
+        }
+
         int width = (int)(barWidth * displayedBarProgress);
 
         if (width > 0)
@@ -122,6 +139,15 @@ public static class Utilities
             Raylib.EndScissorMode();
         }
     }
+
+    private static Color ToRaylibColor(Configuration.PluginColor color) => new(
+        ToByte(color.Red),
+        ToByte(color.Green),
+        ToByte(color.Blue),
+        ToByte(color.Alpha));
+
+    private static byte ToByte(float channel) =>
+        (byte)MathF.Round(Math.Clamp(channel, 0f, 1f) * byte.MaxValue);
     
     public static void DrawCheckpoints()
     {

@@ -20,6 +20,9 @@ public static class Textures
     public static Texture2D AppIcon { get; private set; }
     public static Texture2D Logo { get; private set; }
     public static Texture2D CloseButton { get; private set; }
+    public static Texture2D CurrentPluginIcon => pluginIcon;
+    private static Texture2D pluginIcon;
+    private static string? pluginIconPath;
     
     public static Sound ClickSound { get; private set; }
     
@@ -104,6 +107,9 @@ public static class Textures
 
     public static void Unload()
     {
+        if (pluginIcon.Id != 0)
+            Raylib.UnloadTexture(pluginIcon);
+
         foreach (Texture2D texture in 
             new[] { 
                 SplashBackground, Checkmark, DiscordActive, DiscordInactive, 
@@ -117,6 +123,21 @@ public static class Textures
         Raylib.UnloadSound(ClickSound);
         Raylib.UnloadSound(HoverSound);
     }
+
+    public static void SetPluginIcon(string? path)
+    {
+        if (string.Equals(path, pluginIconPath, StringComparison.Ordinal)) return;
+
+        if (pluginIcon.Id != 0)
+            Raylib.UnloadTexture(pluginIcon);
+
+        pluginIcon = default;
+        pluginIconPath = path;
+        if (path != null)
+            pluginIcon = LoadPluginTexture(path);
+    }
+
+    private static Texture2D LoadPluginTexture(string path) => LoadTexture(path, isEmbedded: false);
 
     private static Texture2D GetLogo(string path)
     {

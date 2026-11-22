@@ -2,6 +2,8 @@
 
 public static class Configuration
 {
+    private static readonly List<(string Match, PluginStyle Style)> PluginStyles = new();
+
     /// <summary>
     /// Set this to your project's name. ex: "MyMod"
     /// </summary>
@@ -37,6 +39,20 @@ public static class Configuration
     /// </summary>
     public static string IconPath = DefaultIconPath;
     public const string DefaultIconPath = "default/icon.png";
+
+    public readonly record struct PluginColor(
+        float Red,
+        float Green,
+        float Blue,
+        float Alpha);
+
+    public readonly record struct PluginStyle(
+        PluginColor Color,
+        bool Bold,
+        string? IconPath);
+
+    public static PluginStyle CurrentPluginStyle { get; private set; } =
+        new(new PluginColor(1f, 1f, 1f, 1f), false, null);
     
     public static string GetAssetsPath()
     {
@@ -51,6 +67,7 @@ public static class Configuration
     
     public static void ReadConfig()
     {
+        PluginStyles.Clear();
         string basePath = GetBasePath();
         string assetsPath = GetAssetsPath();
         FileInfo cfg = new FileInfo(Path.Combine(basePath, "splash.cfg"));
@@ -68,19 +85,36 @@ public static class Configuration
             return;
         }
         
-        string[] lines = File.ReadAllLines(cfg.FullName);
-        foreach (string line in lines)
+        foreach (string line in File.ReadLines(cfg.FullName))
         {
-            if (line.StartsWith("ProjectName=")) ProjectName = line.Substring("ProjectName=".Length);
-            else if (line.StartsWith("GameName=")) GameName = line.Substring("GameName=".Length);
-            else if (line.StartsWith("DiscordLink=")) DiscordLink = line.Substring("DiscordLink=".Length);
-            else if (line.StartsWith("GitHubLink=")) GitHubLink = line.Substring("GitHubLink=".Length);
-            else if (line.StartsWith("LogoPath=")) LogoPath = line.Substring("LogoPath=".Length);
-            else if (line.StartsWith("IconPath=")) IconPath = line.Substring("IconPath=".Length);
+            if (line.StartsWith("ProjectName=", StringComparison.Ordinal)) ProjectName = line["ProjectName=".Length..];
+            else if (line.StartsWith("GameName=", StringComparison.Ordinal)) GameName = line["GameName=".Length..];
+            else if (line.StartsWith("DiscordLink=", StringComparison.Ordinal)) DiscordLink = line["DiscordLink=".Length..];
+            else if (line.StartsWith("GitHubLink=", StringComparison.Ordinal)) GitHubLink = line["GitHubLink=".Length..];
+            else if (line.StartsWith("LogoPath=", StringComparison.Ordinal)) LogoPath = line["LogoPath=".Length..];
+            else if (line.StartsWith("IconPath=", StringComparison.Ordinal)) IconPath = line["IconPath=".Length..];
         }
     }
+
+    public static void SetCurrentPluginStyle(string pluginName)
+    {
+        CurrentPluginStyle = new PluginStyle(new PluginColor(1f, 1f, 1f, 1f), false, null);
+        foreach (var rule in PluginStyles)
+        {
+            if (!pluginName.Contains(rule.Match, StringComparison.OrdinalIgnoreCase)) continue;
+            CurrentPluginStyle = rule.Style;
+            return;
+        }
+    }
+
+    public static void RegisterPluginStyle(string match, PluginStyle style)
+    {
+        if (string.IsNullOrWhiteSpace(match))
+            throw new ArgumentException("A plugin name match is required.", nameof(match));
+
+        PluginStyles.Insert(0, (match.Trim(), style));
+    }
     
-    // w scuff
     public static void WriteDefaultConfig()
     {
         string basePath = Directory.GetCurrentDirectory();
@@ -109,5 +143,7 @@ public static class Configuration
         writer.WriteLine("# Set this to the path of your project's icon. ex: \"icon.png\"\n# Highly recommended to put this in the assets folder.");
         writer.WriteLine("# This is the icon which will appear in the taskbar.");
         writer.WriteLine($"IconPath={IconPath}");
+        writer.WriteLine();
+        writer.WriteLine("# Mods can register their own loading-name color and PNG icon through SplashManager.RegisterPluginStyle.");
     }
 }

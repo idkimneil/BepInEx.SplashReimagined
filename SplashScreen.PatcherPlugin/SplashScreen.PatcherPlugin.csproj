@@ -3,6 +3,7 @@
     <TargetFramework>net6.0</TargetFramework>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <RootNamespace>BepInEx.SplashReimagined</RootNamespace>
+    <Nullable>enable</Nullable>
     <RestoreAdditionalProjectSources>
         https://nuget.bepinex.dev/v3/index.json
     </RestoreAdditionalProjectSources>
@@ -10,5 +11,9 @@
     
     <ItemGroup>
         <PackageReference Include="BepInEx.Preloader.Core" Version="6.0.0-be.752" />
+        <PackageReference Include="UnityEngine.Modules" Version="2021.3.33">
+            <PrivateAssets>all</PrivateAssets>
+            <ExcludeAssets>runtime</ExcludeAssets>
+        </PackageReference>
     </ItemGroup>
 </Project>

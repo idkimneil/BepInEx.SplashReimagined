@@ -100,19 +100,20 @@ public static class SplashScreenProgram
                 }
                 #endif
                 
+                Textures.SetPluginIcon(Configuration.CurrentPluginStyle.IconPath);
+                Texture2D logo = Textures.Logo;
                 float logoX = Math.Max(0, SplashWidth - Textures.AppIcon.Width - 70);
                 const float loadingBarTop = 400;
                 float logoScale = MathF.Min(
-                    (SplashWidth - logoX) / Textures.Logo.Width,
-                    loadingBarTop / Textures.Logo.Height) * 0.8f;
-                float logoHeight = Textures.Logo.Height * logoScale;
+                    (SplashWidth - logoX) / logo.Width,
+                    loadingBarTop / logo.Height) * 0.8f;
 
                 Utilities.DrawImage(
-                    Textures.Logo,
+                    logo,
                     logoX,
-                    (loadingBarTop - logoHeight) / 2 + 30,
-                    Textures.Logo.Width * logoScale,
-                    logoHeight);
+                    (loadingBarTop - logo.Height * logoScale) / 2 + 30,
+                    logo.Width * logoScale,
+                    logo.Height * logoScale);
                 Utilities.DrawButton(Textures.WebsiteInactive, Textures.WebsiteActive, new Rectangle(70, 40, 90, 90), Configuration.GitHubLink, ref wasWebsiteHovered);
                 Utilities.DrawButton(Textures.DiscordInactive, Textures.DiscordActive, new Rectangle(160, 40, 90, 90), Configuration.DiscordLink, ref wasDiscordHovered);
                 if (GameDir != string.Empty && Directory.Exists(GameDir)) Utilities.DrawButton(Textures.OpenGameDirInactive, Textures.OpenGameDirActive, new Rectangle(250, 40, 90, 90), GameDir, ref wasOpenGameDirHovered);
