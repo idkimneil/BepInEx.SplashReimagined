@@ -156,7 +156,7 @@ public static class Utilities
             if (i == 0)
             {
                 int y = 140;
-                Raylib.DrawText($"{Configuration.GameName} is Loading.", 70, y, 30, Color.White);
+                SplashFonts.DrawText($"{Configuration.GameName} is Loading.", 70, y, 30, Color.White, bold: true);
             }
             else
             {
@@ -165,7 +165,7 @@ public static class Utilities
             
                 Texture2D icon = StateManager.IsCheckpointComplete(state) ? Textures.Checkmark : Textures.X;
                 DrawImage(icon, 70, y - 3, 27, 27);
-                Raylib.DrawText(StateManager.GetMessage(state), 110, y, 20, Color.White);
+                SplashFonts.DrawText(StateManager.GetMessage(state), 110, y, 20, Color.White);
             }
         }
     }

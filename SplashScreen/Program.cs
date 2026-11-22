@@ -43,6 +43,7 @@ public static class SplashScreenProgram
         try
         {
             Textures.Load();
+            SplashFonts.Load();
             bool wasCloseHovered = false;
             bool wasWebsiteHovered = false;
             bool wasDiscordHovered = false;
@@ -89,7 +90,7 @@ public static class SplashScreenProgram
                 #if !DEBUG
                 if (!connectedToGame)
                 {
-                    Raylib.DrawText($"This is a splash screen for {Configuration.ProjectName}.\n It is not meant to be run directly.\nThe process will exit in 10s, please open {Configuration.GameName}.", 80, 225, 20, Color.Red);
+                    SplashFonts.DrawText($"This is a splash screen for {Configuration.ProjectName}.\n It is not meant to be run directly.\nThe process will exit in 10s, please open {Configuration.GameName}.", 80, 225, 20, Color.Red);
                     Raylib.EndDrawing();
                     if (closeRequested)
                         break;
@@ -128,6 +129,7 @@ public static class SplashScreenProgram
         }
         finally
         {
+            SplashFonts.Unload();
             Textures.Unload();
             Raylib.CloseAudioDevice();
             Raylib.CloseWindow();

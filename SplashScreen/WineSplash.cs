@@ -58,8 +58,11 @@ public static unsafe class WineSplash
         SetBkMode(pluginTextDc, 1);
         SetTextColor(textDc, 0xFFFFFF);
         SetTextColor(pluginTextDc, 0xFFFFFF);
-        headingFont = CreateFontW(-25, 0, 0, 0, 700, 0, 0, 0, 1, 0, 0, 4, 0, "Arial");
-        itemFont = CreateFontW(-18, 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 4, 0, "Arial");
+        RegisterFont(SplashFonts.GetBarlowRegularBytes());
+        RegisterFont(SplashFonts.GetBarlowBoldBytes());
+        headingFont = CreateFontW(-25, 0, 0, 0, 700, 0, 0, 0, 1, 0, 0, 4, 0, "Barlow");
+        itemFont = CreateFontW(-18, 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 4, 0, "Barlow");
+        itemBoldFont = CreateFontW(-18, 0, 0, 0, 700, 0, 0, 0, 1, 0, 0, 4, 0, "Barlow");
 
         nint instance = GetModuleHandleW(null);
         fixed (char* className = ClassName)
@@ -210,6 +213,7 @@ public static unsafe class WineSplash
     {
         var rect = new NativeRect { Left = x, Top = y, Right = x + width, Bottom = y + height };
         SelectObject(textDc, font);
+        SetTextColor(textDc, 0xFFFFFF);
         DrawTextW(textDc, text, -1, ref rect, 0x8820);
     }
 
@@ -316,6 +320,17 @@ public static unsafe class WineSplash
         SelectObject(dc, bitmap);
         bits = (uint*)pixels;
         return dc;
+    }
+
+    private static nint RegisterFont(byte[] fontData)
+    {
+        fixed (byte* fontBytes = fontData)
+        {
+            nint fontResource = AddFontMemResourceEx((nint)fontBytes, (uint)fontData.Length, 0, out uint fontsAdded);
+            if (fontResource == 0 || fontsAdded == 0)
+                throw new InvalidOperationException("Failed to register an embedded Barlow font.");
+            return fontResource;
+        }
     }
 
     private static Sprite[] LoadPair(string inactive, string active) =>
@@ -511,6 +526,9 @@ public static unsafe class WineSplash
 
     [DllImport("gdi32.dll", CharSet = CharSet.Unicode)]
     private static extern int GetTextExtentPoint32W(nint dc, string text, int length, out NativeSize size);
+
+    [DllImport("gdi32.dll", SetLastError = true)]
+    private static extern nint AddFontMemResourceEx(nint font, uint size, nint reserved, out uint fontsAdded);
 
     [DllImport("gdi32.dll", CharSet = CharSet.Unicode)]
     private static extern nint CreateFontW(int height, int width, int escapement, int orientation, int weight, uint italic, uint underline, uint strikeOut, uint charSet, uint outPrecision, uint clipPrecision, uint quality, uint pitchAndFamily, string face);
