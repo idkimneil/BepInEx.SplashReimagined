@@ -1,0 +1,58 @@
+name: Build Windows release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Publish and stage BepInEx files
+        shell: pwsh
+        run: |
+          $publishDir = "staging/BepInEx/patchers"
+          dotnet publish SplashScreen/SplashScreen.csproj `
+            --configuration Release `
+            --runtime win-x64 `
+            --self-contained true `
+            --output $publishDir
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+
+          $requiredFiles = @(
+            "ThetaHalo.BepInExSplash.exe",
+            "SplashScreen.PatcherPlugin.dll",
+            "raylib.dll"
+          )
+          foreach ($file in $requiredFiles) {
+            if (-not (Test-Path (Join-Path $publishDir $file))) {
+              throw "Publish output is missing required file: $file"
+            }
+          }
+
+      - name: Create install ZIP
+        shell: pwsh
+        run: |
+          Compress-Archive `
+            -Path "staging/BepInEx" `
+            -DestinationPath "BepInEx.SplashReimagined-win-x64.zip" `
+            -Force
+
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BepInEx.SplashReimagined-win-x64
+          path: BepInEx.SplashReimagined-win-x64.zip
+          if-no-files-found: error
