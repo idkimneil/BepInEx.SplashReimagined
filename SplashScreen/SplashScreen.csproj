@@ -29,7 +29,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <EmbeddedResource Include="assets\**\*.png;assets\**\*.wav">
+        <EmbeddedResource Include="assets\**\*.png;assets\**\*.wav;assets\**\*.ttf">
             <LogicalName>Assets/%(Filename)%(Extension)</LogicalName>
         </EmbeddedResource>
     </ItemGroup>
