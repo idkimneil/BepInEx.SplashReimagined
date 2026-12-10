@@ -8,12 +8,17 @@ public static class SplashScreenProgram
 {
     public const int SplashWidth = 800;
     public const int SplashHeight = 500;
+    public const bool WriteLogs = false;
+
+    public static bool IsUsingWine = Utilities.IsWine();
 
     public static string GameDir = string.Empty;    
     
     [STAThread]
     public static void Main(params string[] args)
     {
+        Utilities.DeletePreviousLogFile();
+        Utilities.Log($"\n---------\n---------\nStarting splash screen. IsUsingWine?: {IsUsingWine}");
         Configuration.ReadConfig();
 
         bool connectedToGame = args.Length > 0;
@@ -32,7 +37,11 @@ public static class SplashScreenProgram
         Raylib.SetConfigFlags(ConfigFlags.UndecoratedWindow | ConfigFlags.TransparentWindow | ConfigFlags.TopmostWindow);
         Raylib.InitWindow(SplashWidth, SplashHeight, $"{Configuration.ProjectName} Splash Screen");
         Raylib.SetTargetFPS(60);
-        Raylib.InitAudioDevice();
+        
+        Utilities.Log($"Raylib initialized.");
+        
+        if (!IsUsingWine) // suspect 2 of why crossover crashes
+            Raylib.InitAudioDevice();
         
         double startedAt = Raylib.GetTime();
         int timeoutTime = 120;
@@ -51,10 +60,12 @@ public static class SplashScreenProgram
 
             if (connectedToGame)
             {
+                Utilities.Log($"Connected to game process with PID {args.Last()}. Starting thread log reader.");
                 ThreadLogReader.Start();
                 SetGameDir(args);
             }
 
+            Utilities.Log("Unsealing the hushed casket?");
             while (!Raylib.WindowShouldClose())
             {
                 bool updated = ThreadLogReader.Update();
@@ -70,32 +81,39 @@ public static class SplashScreenProgram
 
                     if (ThreadLogReader.Closed || StateManager.ShouldClose || openTooLong || logsTimedOut)
                     {
+                        Utilities.Log("Closing splash screen. Reason: " +
+                                      (ThreadLogReader.Closed ? "Thread log reader is rip" :
+                                          StateManager.ShouldClose ? "State manager requested close." :
+                                          openTooLong ? $"Timeout of {timeoutTime}s reached." :
+                                          logsTimedOut ? $"No logs received for {threadTimeout}s." :
+                                          "idk"));
                         break;
                     }
                 }
-                
+
                 if (connectedToGame && (ThreadLogReader.Closed || StateManager.ShouldClose)) break;
-                
-                #if DEBUG
+
+#if DEBUG
                 if (!connectedToGame)
                     CheckDebugKeybinds();
-                #endif
-                
+#endif
+
                 Raylib.BeginDrawing();
                 Raylib.ClearBackground(Color.Blank);
 
                 Utilities.DrawImage(Textures.SplashBackground, 0, 0, SplashWidth, SplashHeight);
                 bool closeRequested = Utilities.DrawCloseButton(ref wasCloseHovered);
 
-                #if !DEBUG
+#if !DEBUG
                 if (!connectedToGame)
                 {
                     SplashFonts.DrawText($"This is a splash screen for {Configuration.ProjectName}.\n It is not meant to be run directly.\nThe process will exit in 10s, please open {Configuration.GameName}.", 80, 225, 20, Color.Red);
                     Raylib.EndDrawing();
-                    if (closeRequested)
+                    if (Raylib.GetTime() - startedAt >= 10) 
+                    {
+                        Utilities.Log("Exiting splash screen because it was run directly and not connected to a game process.");
                         break;
-                    if (Raylib.GetTime() - startedAt >= 10)
-                        break;
+                    }
 
                     continue;
                 }
@@ -127,11 +145,15 @@ public static class SplashScreenProgram
                     break;
             }
         }
+        catch (Exception e)
+        {
+            Utilities.LogError("uh oh!", e);
+        }
         finally
         {
             SplashFonts.Unload();
             Textures.Unload();
-            Raylib.CloseAudioDevice();
+            if (!IsUsingWine) Raylib.CloseAudioDevice();
             Raylib.CloseWindow();
         }
     }
