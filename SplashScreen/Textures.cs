@@ -153,7 +153,7 @@ public static class Textures
         }
         
         path = path.Replace("/", Path.DirectorySeparatorChar.ToString()).Replace("\\", Path.DirectorySeparatorChar.ToString());
-        path = Configuration.GetBasePath() + path;
+        path = Path.Combine(Configuration.GetBasePath(), path);
         
         if (!File.Exists(path))
         {
@@ -174,7 +174,7 @@ public static class Textures
         
         path = path.Replace("/", Path.DirectorySeparatorChar.ToString()).Replace("\\", Path.DirectorySeparatorChar.ToString());
         
-        path = Configuration.GetBasePath() + path;
+        path = Path.Combine(Configuration.GetBasePath(), path);
         
         if (!File.Exists(path))
         {

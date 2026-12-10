@@ -19,6 +19,7 @@ public static class SplashScreenProgram
     {
         Utilities.DeletePreviousLogFile();
         Utilities.Log($"\n---------\n---------\nStarting splash screen. IsUsingWine?: {IsUsingWine}");
+        SetConfigBasePath(args);
         Configuration.ReadConfig();
 
         bool connectedToGame = args.Length > 0;
@@ -202,6 +203,18 @@ public static class SplashScreenProgram
             throw new Exception("Could not find game process. Make sure to launch the game first.");
 
         GameDir = Path.GetDirectoryName(gameProcess.MainModule?.FileName) ?? throw new Exception("Could not determine game directory.");
+    }
+
+    private static void SetConfigBasePath(string[] args)
+    {
+        for (int i = 0; i < args.Length - 1; i++)
+        {
+            if (!string.Equals(args[i], "--config-dir", StringComparison.Ordinal))
+                continue;
+
+            Configuration.SetBasePath(args[i + 1]);
+            return;
+        }
     }
 
     private static bool IsRunningUnderWine()

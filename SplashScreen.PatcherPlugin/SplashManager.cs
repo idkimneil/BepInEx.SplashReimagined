@@ -48,7 +48,7 @@ public class SplashManager
         
         console.LogDebug("Starting main splash exe at path " + exePath);
         
-        var proc = new ProcessStartInfo(exePath, Environment.ProcessId.ToString())
+        var proc = new ProcessStartInfo(exePath)
         {
             UseShellExecute = false,
             RedirectStandardInput = true,
@@ -57,6 +57,9 @@ public class SplashManager
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8,
         };
+        proc.ArgumentList.Add("--config-dir");
+        proc.ArgumentList.Add(Paths.BepInExRootPath);
+        proc.ArgumentList.Add(Environment.ProcessId.ToString());
         
         Process process = Process.Start(proc)
             ?? throw new InvalidOperationException("Failed to start the splash screen process.");

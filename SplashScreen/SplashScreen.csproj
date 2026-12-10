@@ -24,8 +24,22 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="../SplashScreen.PatcherPlugin/SplashScreen.PatcherPlugin.csproj"
+                          ReferenceOutputAssembly="false" />
+    </ItemGroup>
+
+    <ItemGroup>
         <EmbeddedResource Include="assets\**\*.png;assets\**\*.wav">
             <LogicalName>Assets/%(Filename)%(Extension)</LogicalName>
         </EmbeddedResource>
     </ItemGroup>
+
+    <Target Name="CopyPatcherPluginToPublishDirectory" AfterTargets="Publish">
+        <MSBuild Projects="../SplashScreen.PatcherPlugin/SplashScreen.PatcherPlugin.csproj"
+                 Targets="GetTargetPath"
+                 Properties="Configuration=$(Configuration)">
+            <Output TaskParameter="TargetOutputs" ItemName="_PatcherPluginAssembly" />
+        </MSBuild>
+        <Copy SourceFiles="@(_PatcherPluginAssembly)" DestinationFolder="$(PublishDir)" />
+    </Target>
 </Project>

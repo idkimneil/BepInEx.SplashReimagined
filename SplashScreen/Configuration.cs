@@ -3,6 +3,7 @@
 public static class Configuration
 {
     private static readonly List<(string Match, PluginStyle Style)> PluginStyles = new();
+    private static string basePath = AppContext.BaseDirectory;
 
     /// <summary>
     /// Set this to your project's name. ex: "MyMod"
@@ -62,7 +63,12 @@ public static class Configuration
     
     public static string GetBasePath()
     {
-        return AppDomain.CurrentDomain.BaseDirectory;
+        return basePath;
+    }
+
+    public static void SetBasePath(string path)
+    {
+        basePath = Path.GetFullPath(path);
     }
     
     public static void ReadConfig()
@@ -124,7 +130,6 @@ public static class Configuration
     
     public static void WriteDefaultConfig()
     {
-        string basePath = Directory.GetCurrentDirectory();
         FileInfo cfg = new FileInfo(Path.Combine(basePath, "splash.cfg"));
         
         if (cfg.Exists)
