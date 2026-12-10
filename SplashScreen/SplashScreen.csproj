@@ -37,7 +37,7 @@
     <Target Name="CopyPatcherPluginToPublishDirectory" AfterTargets="Publish">
         <MSBuild Projects="../SplashScreen.PatcherPlugin/SplashScreen.PatcherPlugin.csproj"
                  Targets="GetTargetPath"
-                 Properties="Configuration=$(Configuration)">
+                 Properties="Configuration=$(Configuration);TargetFramework=net6.0;RuntimeIdentifier=">
             <Output TaskParameter="TargetOutputs" ItemName="_PatcherPluginAssembly" />
         </MSBuild>
         <Copy SourceFiles="@(_PatcherPluginAssembly)" DestinationFolder="$(PublishDir)" />
