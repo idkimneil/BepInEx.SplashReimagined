@@ -1,4 +1,5 @@
 ﻿using System.Diagnostics;
+using System.Numerics;
 using System.Runtime.InteropServices;
 using Raylib_cs;
 
@@ -58,6 +59,8 @@ public static class SplashScreenProgram
             bool wasWebsiteHovered = false;
             bool wasDiscordHovered = false;
             bool wasOpenGameDirHovered = false;
+            bool isDraggingWindow = false;
+            Vector2 dragOffset = Vector2.Zero;
 
             if (connectedToGame)
             {
@@ -93,6 +96,28 @@ public static class SplashScreenProgram
                 }
 
                 if (connectedToGame && (ThreadLogReader.Closed || StateManager.ShouldClose)) break;
+
+                if (Raylib.IsMouseButtonPressed(MouseButton.Left))
+                {
+                    Vector2 mousePosition = Raylib.GetMousePosition();
+                    if (!Utilities.IsInteractiveArea(mousePosition, connectedToGame))
+                    {
+                        dragOffset = mousePosition;
+                        isDraggingWindow = true;
+                    }
+                }
+
+                if (!Raylib.IsMouseButtonDown(MouseButton.Left))
+                    isDraggingWindow = false;
+
+                if (isDraggingWindow)
+                {
+                    Vector2 windowPosition = Raylib.GetWindowPosition();
+                    Vector2 screenMousePosition = windowPosition + Raylib.GetMousePosition();
+                    Raylib.SetWindowPosition(
+                        (int)(screenMousePosition.X - dragOffset.X),
+                        (int)(screenMousePosition.Y - dragOffset.Y));
+                }
 
 #if DEBUG
                 if (!connectedToGame)

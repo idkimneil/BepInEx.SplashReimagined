@@ -95,6 +95,19 @@ public static class Utilities
         Raylib.PlaySound(Textures.ClickSound);
         return true;
     }
+
+    public static bool IsInteractiveArea(Vector2 position, bool connectedToGame)
+    {
+        if (Raylib.CheckCollisionPointRec(position, new Rectangle(12, 6, 48, 48)))
+            return true;
+
+        return connectedToGame &&
+               (Raylib.CheckCollisionPointRec(position, new Rectangle(70, 40, 90, 90)) ||
+                Raylib.CheckCollisionPointRec(position, new Rectangle(160, 40, 90, 90)) ||
+                (SplashScreenProgram.GameDir != string.Empty &&
+                 Directory.Exists(SplashScreenProgram.GameDir) &&
+                 Raylib.CheckCollisionPointRec(position, new Rectangle(250, 40, 90, 90))));
+    }
     
     public static void DrawLoadingBar(float progress)
     {

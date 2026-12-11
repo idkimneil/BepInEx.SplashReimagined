@@ -46,6 +46,9 @@ public static unsafe class WineSplash
     private static uint* textBits;
     private static uint* pluginTextBits;
     private static NativePoint position;
+    private static NativePoint dragStartCursor;
+    private static NativePoint dragStartPosition;
+    private static bool isDraggingWindow;
 
     public static void Run(bool connected)
     {
@@ -98,7 +101,39 @@ public static unsafe class WineSplash
                 Tick();
                 return 0;
             case 0x201:
-                Click((short)lParam, (short)(lParam >> 16));
+            {
+                int x = (short)lParam;
+                int y = (short)(lParam >> 16);
+                if (IsInteractiveArea(x, y))
+                {
+                    Click(x, y);
+                }
+                else
+                {
+                    GetCursorPos(out dragStartCursor);
+                    dragStartPosition = position;
+                    isDraggingWindow = true;
+                    SetCapture(hwnd);
+                }
+                return 0;
+            }
+            case 0x200 when isDraggingWindow:
+            {
+                GetCursorPos(out NativePoint cursor);
+                position = new NativePoint
+                {
+                    X = dragStartPosition.X + cursor.X - dragStartCursor.X,
+                    Y = dragStartPosition.Y + cursor.Y - dragStartCursor.Y
+                };
+                SetWindowPos(hwnd, 0, position.X, position.Y, Width, Height, 0x0001 | 0x0004 | 0x0010);
+                return 0;
+            }
+            case 0x202 when isDraggingWindow:
+                isDraggingWindow = false;
+                ReleaseCapture();
+                return 0;
+            case 0x215:
+                isDraggingWindow = false;
                 return 0;
             case 0x100 when wParam == 0x1B:
                 DestroyWindow(hwnd);
@@ -185,6 +220,12 @@ public static unsafe class WineSplash
 
     private static bool Hit(int x, int pointX, int pointY) =>
         pointX >= x && pointX < x + ButtonSize && pointY >= ButtonY && pointY < ButtonY + ButtonSize;
+
+    private static bool IsInteractiveArea(int x, int y) =>
+        HitCloseButton(x, y) ||
+        Hit(70, x, y) ||
+        Hit(160, x, y) ||
+        (Directory.Exists(SplashScreenProgram.GameDir) && Hit(250, x, y));
 
     private static bool HitCloseButton(int pointX, int pointY) =>
         pointX >= CloseButtonX && pointX < CloseButtonX + CloseButtonSize &&
@@ -508,6 +549,15 @@ public static unsafe class WineSplash
 
     [DllImport("user32.dll")]
     private static extern nint DefWindowProcW(nint hwnd, uint message, nint wParam, nint lParam);
+
+    [DllImport("user32.dll")]
+    private static extern bool ReleaseCapture();
+
+    [DllImport("user32.dll")]
+    private static extern nint SetCapture(nint hwnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool SetWindowPos(nint hwnd, nint insertAfter, int x, int y, int width, int height, uint flags);
 
     [DllImport("user32.dll")]
     private static extern int DestroyWindow(nint hwnd);
