@@ -74,7 +74,7 @@ public static class Utilities
 
     public static bool DrawCloseButton(ref bool wasHovered)
     {
-        Rectangle bounds = new(12, 12, 48, 48);
+        Rectangle bounds = new(12, 6, 48, 48);
         bool hovered = Raylib.CheckCollisionPointRec(Raylib.GetMousePosition(), bounds);
         Color tint = hovered ? new Color(200, 200, 200, 255) : Color.White;
         Raylib.DrawTexturePro(

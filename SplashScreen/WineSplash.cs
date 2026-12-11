@@ -11,7 +11,7 @@ public static unsafe class WineSplash
     private const int ButtonSize = 90;
     private const int ButtonY = 40;
     private const int CloseButtonX = 12;
-    private const int CloseButtonY = 12;
+    private const int CloseButtonY = 6;
     private const int CloseButtonSize = 48;
     private const int BarX = 70;
     private const int BarY = 390;
