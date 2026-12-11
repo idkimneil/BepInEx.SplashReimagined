@@ -24,7 +24,7 @@ public static unsafe class WineSplash
     private static readonly Sprite[] GitHub = LoadPair("github_inactive.png", "github_active.png");
     private static readonly Sprite[] Discord = LoadPair("discord_inactive.png", "discord_active.png");
     private static readonly Sprite[] GameDirectory = LoadPair("opengamedir_inactive.png", "opengamedir_active.png");
-    private static readonly Sprite Logo = Load("logo.png", 270, 270);
+    private static readonly Sprite Logo = LoadConfiguredLogo();
     private static readonly Sprite Bar = Load("progressbar.png", BarWidth, BarHeight);
     private static readonly Sprite BarMask = Load("progressbar_mask.png", BarWidth, BarHeight);
     private static readonly Sprite Checkmark = Load("checkmark.png", 27, 27);
@@ -340,6 +340,30 @@ public static unsafe class WineSplash
     {
         using Stream stream = File.OpenRead(path);
         return Load(stream, width, height);
+    }
+
+    private static Sprite LoadConfiguredLogo()
+    {
+        const int width = 270;
+        const int height = 270;
+
+        if (Configuration.LogoPath.Contains("default/logo.png", StringComparison.OrdinalIgnoreCase))
+            return Load("logo.png", width, height);
+
+        string configuredPath = Configuration.LogoPath
+            .Replace("/", Path.DirectorySeparatorChar.ToString())
+            .Replace("\\", Path.DirectorySeparatorChar.ToString());
+        string path = Path.IsPathRooted(configuredPath)
+            ? configuredPath
+            : Path.Combine(Configuration.GetBasePath(), configuredPath);
+
+        if (!File.Exists(path))
+        {
+            Console.WriteLine($"[SplashScreen] Logo file not found at {path}. Using default logo.");
+            return Load("logo.png", width, height);
+        }
+
+        return LoadExternal(path, width, height);
     }
 
     private static Sprite Load(string filename, int width, int height)
